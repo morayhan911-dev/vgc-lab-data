@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morayhan911-dev.github.io/vgc-lab-data/schema/v1.json",
+  "title": "VGC Lab data files, schema version 1",
+  "description": "Mirrors packages/core/src/schema/index.ts. Validate a file against $defs/<Kind>.",
+  "$defs": {
+    "iso": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "reg": { "type": "string", "pattern": "^[A-Z0-9]+-[A-Z0-9]+$" },
+    "share": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "number", "minimum": 0 }], "items": false, "minItems": 2 },
+    "shares": { "type": "array", "items": { "$ref": "#/$defs/share" } },
+    "statTuple": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 32 }, "minItems": 6, "maxItems": 6 },
+    "statTable": {
+      "type": "object",
+      "required": ["hp", "atk", "def", "spa", "spd", "spe"],
+      "properties": { "hp": { "type": "integer" }, "atk": { "type": "integer" }, "def": { "type": "integer" }, "spa": { "type": "integer" }, "spd": { "type": "integer" }, "spe": { "type": "integer" } }
+    },
+    "winRecord": { "type": "object", "required": ["wins", "games"], "properties": { "wins": { "type": "integer", "minimum": 0 }, "games": { "type": "integer", "minimum": 0 } } },
+    "provenance": {
+      "type": "object",
+      "required": ["reg", "source", "detail", "sample", "fetchedAt"],
+      "properties": {
+        "reg": { "$ref": "#/$defs/reg" },
+        "source": { "enum": ["smogon", "limitless", "replays", "carryover", "sim", "showdown"] },
+        "detail": { "type": "string" },
+        "sample": { "type": "number", "minimum": 0 },
+        "from": { "$ref": "#/$defs/reg" },
+        "fetchedAt": { "$ref": "#/$defs/iso" }
+      }
+    },
+    "Manifest": {
+      "type": "object",
+      "required": ["schemaVersion", "generatedAt", "current", "regulations", "showdown", "calc", "sources", "notices"],
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "generatedAt": { "$ref": "#/$defs/iso" },
+        "current": { "$ref": "#/$defs/reg" },
+        "regulations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "status", "files"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/reg" },
+              "name": { "type": "string" },
+              "showdownFormat": { "type": "string" },
+              "formatId": { "type": "string", "pattern": "^[a-z0-9]+$" },
+              "mod": { "type": "string" },
+              "limitlessFormat": { "type": "string" },
+              "status": { "enum": ["scheduled", "current", "past"] },
+              "startsAt": { "$ref": "#/$defs/iso" },
+              "endsAt": { "$ref": "#/$defs/iso" },
+              "pending": { "type": "boolean" },
+              "files": {
+                "type": "object",
+                "additionalProperties": false,
+                "patternProperties": { "^(dex|learnsets|usage|metasets|tournaments|winrates|tournamentBuilds)$": { "type": "string", "pattern": "^reg/" } }
+              }
+            }
+          }
+        },
+        "showdown": {
+          "type": "object",
+          "required": ["commit", "bundle", "sha256", "builtAt"],
+          "properties": {
+            "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "bundle": { "type": "string", "pattern": "^sim/" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "builtAt": { "$ref": "#/$defs/iso" }
+          }
+        },
+        "calc": { "type": "object", "required": ["package", "version"], "properties": { "package": { "const": "@smogon/calc" }, "version": { "type": "string" } } },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "fetchedAt", "ok", "detail"],
+            "properties": { "id": { "enum": ["showdown", "smogon", "limitless"] }, "fetchedAt": { "$ref": "#/$defs/iso" }, "ok": { "type": "boolean" }, "detail": { "type": "string" } }
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": { "id": { "type": "string" }, "text": { "type": "string" }, "reg": { "$ref": "#/$defs/reg" }, "until": { "$ref": "#/$defs/iso" } }
+          }
+        }
+      }
+    },
+    "DexFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "format", "mod", "showdownCommit", "rules", "species", "moves", "abilities", "items", "natures", "types"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "reg": { "$ref": "#/$defs/reg" },
+        "species": {
+          "type": "array",
+          "minItems": 1,
+          "contains": { "type": "object", "properties": { "legal": { "const": true } }, "required": ["legal"] },
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "num", "types", "baseStats", "abilities", "isMega", "legal"],
+            "properties": { "id": { "type": "string" }, "types": { "type": "array", "items": { "type": "string" }, "minItems": 1 }, "baseStats": { "$ref": "#/$defs/statTable" }, "legal": { "type": "boolean" } }
+          }
+        },
+        "moves": {
+          "type": "array",
+          "minItems": 1,
+          "contains": { "type": "object", "properties": { "legal": { "const": true } }, "required": ["legal"] },
+          "items": { "type": "object", "required": ["id", "name", "type", "category", "basePower", "accuracy", "pp", "priority", "target", "legal"] }
+        },
+        "abilities": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "name", "legal"] } },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "contains": { "type": "object", "properties": { "legal": { "const": true } }, "required": ["legal"] },
+          "items": { "type": "object", "required": ["id", "name", "legal"] }
+        },
+        "natures": { "type": "array", "minItems": 25, "maxItems": 25 },
+        "types": { "type": "array", "minItems": 18 }
+      }
+    },
+    "LearnsetsFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "learnsets"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "reg": { "$ref": "#/$defs/reg" },
+        "learnsets": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+      }
+    },
+    "UsageFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "month", "defaultCutoff", "cutoffs"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "reg": { "$ref": "#/$defs/reg" },
+        "month": { "type": ["string", "null"] },
+        "cutoffs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["battles", "provenance", "species"],
+            "properties": {
+              "provenance": { "$ref": "#/$defs/provenance" },
+              "species": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": ["name", "usage", "rank", "abilities", "items", "moves", "spreads", "teammates"],
+                  "properties": {
+                    "usage": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "abilities": { "$ref": "#/$defs/shares" },
+                    "items": { "$ref": "#/$defs/shares" },
+                    "moves": { "$ref": "#/$defs/shares" },
+                    "teammates": { "$ref": "#/$defs/shares" },
+                    "spreads": {
+                      "type": "array",
+                      "items": { "type": "object", "required": ["nature", "sp", "pct"], "properties": { "sp": { "$ref": "#/$defs/statTuple" } } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "MetasetsFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "provenance", "sets"],
+      "properties": {
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "sets": { "type": "array", "items": { "type": "object", "required": ["species", "name", "item", "ability", "nature", "sp", "moves"], "properties": { "sp": { "$ref": "#/$defs/statTuple" } } } }
+      }
+    },
+    "TournamentsFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "provenance", "events"],
+      "properties": {
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "events": { "type": "array", "items": { "type": "object", "required": ["id", "name", "date", "players", "decklists", "top"] } }
+      }
+    },
+    "EventFile": {
+      "type": "object",
+      "required": ["schemaVersion", "id", "name", "date", "players", "format", "phases", "standings", "matches", "provenance"],
+      "properties": {
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "standings": {
+          "type": "array",
+          "items": { "type": "object", "required": ["placing", "player", "name", "record"] }
+        }
+      }
+    },
+    "WinRatesFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "provenance", "species", "h2h"],
+      "properties": {
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "species": { "type": "object", "additionalProperties": { "$ref": "#/$defs/winRecord" } },
+        "h2h": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/winRecord" } } }
+      }
+    },
+    "TournamentBuildsFile": {
+      "type": "object",
+      "required": ["schemaVersion", "reg", "provenance", "windows"],
+      "properties": {
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "windows": {
+          "type": "object",
+          "required": ["7d", "30d", "all"],
+          "additionalProperties": {
+            "type": "object",
+            "required": ["all", "top"],
+            "additionalProperties": { "type": "object", "required": ["teams", "species"] }
+          }
+        }
+      }
+    }
+  }
+}

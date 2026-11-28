@@ -1,0 +1,17 @@
+{
+  "name": "vgc-lab-data",
+  "private": true,
+  "type": "module",
+  "description": "Data pipeline for VGC Lab: Showdown + Smogon + Limitless -> versioned JSON on GitHub Pages",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node pipeline/src/main.ts",
+    "detect": "node pipeline/src/detect.ts",
+    "test": "node --test pipeline/test/"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$comment": "Hand-edited. Lists regulations the pipeline should know about even before Showdown has them. startsAt (UTC) schedules the switch; the app flips to it at that moment on its own. calc is the @smogon/calc version the app ships, echoed into the manifest.",
+  "calc": "0.12.0",
+  "regulations": [
+    { "id": "M-A", "name": "Regulation Set M-A" },
+    { "id": "M-B", "name": "Regulation Set M-B" },
+    { "id": "M-C", "name": "Regulation Set M-C" },
+    { "id": "M-D", "name": "Regulation Set M-D", "startsAt": "2026-12-02T00:00:00Z" }
+  ]
+}
