@@ -33,6 +33,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # Showdown's build runs in this job; only the push step gets a token
       - uses: actions/setup-node@v7
         with:
           node-version: 24

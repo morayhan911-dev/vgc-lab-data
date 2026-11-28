@@ -48,7 +48,8 @@ export async function refreshEvents(cacheDir: string, format: string): Promise<{
     list.push(...batch);
     if (batch.length < 100) break;
   }
-  const wanted = list.filter(t => t.players >= MIN_PLAYERS).sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_EVENTS);
+  // Ids become file paths: accept only plain ids from the API.
+  const wanted = list.filter(t => /^[A-Za-z0-9_-]{1,64}$/.test(t.id) && t.players >= MIN_PLAYERS).sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_EVENTS);
   const events: CachedEvent[] = [];
   for (const t of wanted) {
     const file = path.join(cacheDir, `${t.id}.json`);
