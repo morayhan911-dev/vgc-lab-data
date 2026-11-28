@@ -185,7 +185,8 @@ export function tournamentBuilds(reg: string, events: CachedEvent[]): Tournament
             bump(a.items, m.item); bump(a.abilities, m.ability); bump(a.natures, m.nature);
             for (const mv of m.moves) bump(a.moves, mv);
             for (const o of s.team) if (o.species !== m.species) bump(a.mates, o.species);
-            bump(a.sets, JSON.stringify([m.item ?? '', m.ability ?? '', m.nature ?? '', [...m.moves].sort()]));
+            const key = JSON.stringify([m.item ?? '', m.ability ?? '', m.nature ?? '', [...m.moves].sort()]);
+            a.sets.set(key, (a.sets.get(key) ?? 0) + 1); // exact key, not bump(): bump() normalises to ids
             if (w === 'all' && f === 'all' && a.teams.length < 50) a.teams.push([event.id, s.placing, s.name]);
           }
         }
