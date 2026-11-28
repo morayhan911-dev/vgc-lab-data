@@ -1,0 +1,15 @@
+# Every 30 minutes: refresh Smogon usage and Limitless tournaments (and Showdown master).
+# Smogon months are cached, so most runs only fetch the Limitless events of the last 48 hours.
+name: refresh
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml

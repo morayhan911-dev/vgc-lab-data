@@ -1,0 +1,57 @@
+# Build every data file and publish to GitHub Pages (gh-pages branch).
+# Called by detect.yml and refresh.yml; "Run workflow" here = rebuild now.
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Showdown commit to build (empty = current master)
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Showdown commit to build (empty = current master)
+        type: string
+        default: ''
+      allow_shrink:
+        description: Publish even if a file shrinks by more than 50 %
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # One publisher at a time; a queued run waits instead of racing the push.
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm test
+      - name: Check out the published site (caches + last data)
+        run: git clone --depth 1 --branch gh-pages "https://github.com/${{ github.repository }}.git" site || mkdir site
+      - name: Build
+        env:
+          ALLOW_SHRINK: ${{ inputs.allow_shrink && '1' || '' }}
+          SHOWDOWN_SHA: ${{ inputs.sha }}
+        run: node pipeline/src/main.ts --site site --work .work
+      - name: Publish (one orphan commit, so the branch never grows)
+        working-directory: site
+        run: |
+          rm -rf .git
+          git init -q -b gh-pages
+          git config user.name "vgc-lab-data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "data $(jq -r .generatedAt manifest.json) · current $(jq -r .current manifest.json)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
